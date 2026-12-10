@@ -1,0 +1,1185 @@
+{
+  "frame_size": 2,
+  "controls": [
+    {
+      "name": "TBAR",
+      "where": "the silver T-bar",
+      "type": "fader",
+      "id_byte": "80",
+      "min": 0,
+      "max": 255
+    },
+    {
+      "name": "ENC A",
+      "where": "TRANS SELECT knob (middle, left)",
+      "type": "encoder",
+      "id_byte": "38",
+      "left_values": [
+        "E4",
+        "E5",
+        "E6",
+        "E7",
+        "E8",
+        "E9",
+        "EA",
+        "EB",
+        "EC",
+        "ED",
+        "EE",
+        "EF",
+        "F0",
+        "F1",
+        "F2",
+        "F3",
+        "F4"
+      ],
+      "right_values": [
+        "E5",
+        "E6",
+        "E7",
+        "E8",
+        "E9",
+        "EA",
+        "EB",
+        "EC",
+        "ED",
+        "EE",
+        "EF",
+        "F0",
+        "F1",
+        "F2"
+      ]
+    },
+    {
+      "name": "ENC B",
+      "where": "TRANS RATE knob (middle, right)",
+      "type": "encoder",
+      "id_byte": "36",
+      "left_values": [
+        "F0",
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6",
+        "F7",
+        "F8",
+        "F9",
+        "FA",
+        "FB",
+        "FC",
+        "FD"
+      ],
+      "right_values": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6",
+        "F7",
+        "F8",
+        "F9",
+        "FA"
+      ]
+    },
+    {
+      "name": "ENC C",
+      "where": "ZOOM RATE knob (LiveSet)",
+      "type": "encoder",
+      "id_byte": "37",
+      "left_values": [
+        "F5",
+        "F6",
+        "F7",
+        "F8",
+        "F9",
+        "FA",
+        "FB",
+        "FC",
+        "FD",
+        "FE",
+        "FF"
+      ],
+      "right_values": [
+        "F6",
+        "F7",
+        "F8",
+        "F9",
+        "FA",
+        "FB",
+        "FC",
+        "FD",
+        "FE",
+        "FF"
+      ]
+    },
+    {
+      "name": "ENC SELECT",
+      "where": "SELECT knob (Transition, bottom right)",
+      "type": "encoder",
+      "id_byte": "46",
+      "left_values": [
+        "00",
+        "01",
+        "02",
+        "F7",
+        "F8",
+        "F9",
+        "FA",
+        "FB",
+        "FC",
+        "FD",
+        "FE",
+        "FF"
+      ],
+      "right_values": [
+        "00",
+        "01",
+        "02",
+        "F8",
+        "F9",
+        "FA",
+        "FB",
+        "FC",
+        "FD",
+        "FE",
+        "FF"
+      ]
+    },
+    {
+      "name": "ENC RATE",
+      "where": "RATE knob (Transition, bottom right)",
+      "type": "encoder",
+      "id_byte": "47",
+      "left_values": [
+        "F3",
+        "F4",
+        "F5",
+        "F6",
+        "F7",
+        "F8",
+        "F9",
+        "FA"
+      ],
+      "right_values": [
+        "F4",
+        "F5",
+        "F6",
+        "F7",
+        "F8",
+        "F9",
+        "FA",
+        "FB"
+      ]
+    },
+    {
+      "name": "KEY 1",
+      "where": "top row KEY, printed '1'",
+      "type": "button",
+      "press": "15FE",
+      "release": "15FF"
+    },
+    {
+      "name": "KEY 2",
+      "where": "top row KEY, printed '2'",
+      "type": "button",
+      "press": "15FD",
+      "release": "15FF"
+    },
+    {
+      "name": "KEY 3",
+      "where": "top row KEY, printed '3'",
+      "type": "button",
+      "press": "15FB",
+      "release": "15FF"
+    },
+    {
+      "name": "KEY 4",
+      "where": "top row KEY, printed '4'",
+      "type": "button",
+      "press": "15F7",
+      "release": "15FF"
+    },
+    {
+      "name": "KEY 5",
+      "where": "top row KEY, printed 'NET 1'",
+      "type": "button",
+      "press": "15EF",
+      "release": "15FF"
+    },
+    {
+      "name": "KEY 6",
+      "where": "top row KEY, printed 'NET 2'",
+      "type": "button",
+      "press": "15DF",
+      "release": "15FF"
+    },
+    {
+      "name": "KEY 7",
+      "where": "top row KEY, printed 'DDR 1'",
+      "type": "button",
+      "press": "15BF",
+      "release": "15FF"
+    },
+    {
+      "name": "KEY 8",
+      "where": "top row KEY, printed 'DDR 2'",
+      "type": "button",
+      "press": "157F",
+      "release": "15FF"
+    },
+    {
+      "name": "KEY DDR1",
+      "where": "top row KEY, printed 'GFX'",
+      "type": "button",
+      "press": "34EF",
+      "release": "34FF"
+    },
+    {
+      "name": "KEY DDR2",
+      "where": "top row KEY, printed 'BFR'",
+      "type": "button",
+      "press": "34DF",
+      "release": "34FF"
+    },
+    {
+      "name": "KEY M/E1",
+      "where": "top row KEY, printed 'FX'",
+      "type": "button",
+      "press": "35FE",
+      "release": "35FF"
+    },
+    {
+      "name": "A/C 1",
+      "where": "row A, printed '1'",
+      "type": "button",
+      "press": "14FE",
+      "release": "14FF"
+    },
+    {
+      "name": "A/C 2",
+      "where": "row A, printed '2'",
+      "type": "button",
+      "press": "14FD",
+      "release": "14FF"
+    },
+    {
+      "name": "A/C 3",
+      "where": "row A, printed '3'",
+      "type": "button",
+      "press": "14FB",
+      "release": "14FF"
+    },
+    {
+      "name": "A/C 4",
+      "where": "row A, printed '4'",
+      "type": "button",
+      "press": "14F7",
+      "release": "14FF"
+    },
+    {
+      "name": "A/C 5",
+      "where": "row A, printed 'NET 1'",
+      "type": "button",
+      "press": "14EF",
+      "release": "14FF"
+    },
+    {
+      "name": "A/C 6",
+      "where": "row A, printed 'NET 2'",
+      "type": "button",
+      "press": "14DF",
+      "release": "14FF"
+    },
+    {
+      "name": "A/C 7",
+      "where": "row A, printed 'DDR 1'",
+      "type": "button",
+      "press": "14BF",
+      "release": "14FF"
+    },
+    {
+      "name": "A/C 8",
+      "where": "row A, printed 'DDR 2'",
+      "type": "button",
+      "press": "147F",
+      "release": "14FF"
+    },
+    {
+      "name": "A/C DDR1",
+      "where": "row A, printed 'GFX'",
+      "type": "button",
+      "press": "34BF",
+      "release": "34FF"
+    },
+    {
+      "name": "A/C DDR2",
+      "where": "row A, printed 'BFR'",
+      "type": "button",
+      "press": "347F",
+      "release": "34FF"
+    },
+    {
+      "name": "A/C M/E1",
+      "where": "row A, printed 'FX'",
+      "type": "button",
+      "press": "33FE",
+      "release": "33FF"
+    },
+    {
+      "name": "B/D 1",
+      "where": "row B, printed '1'",
+      "type": "button",
+      "press": "13FE",
+      "release": "13FF"
+    },
+    {
+      "name": "B/D 2",
+      "where": "row B, printed '2'",
+      "type": "button",
+      "press": "13FD",
+      "release": "13FF"
+    },
+    {
+      "name": "B/D 3",
+      "where": "row B, printed '3'",
+      "type": "button",
+      "press": "13FB",
+      "release": "13FF"
+    },
+    {
+      "name": "B/D 4",
+      "where": "row B, printed '4'",
+      "type": "button",
+      "press": "13F7",
+      "release": "13FF"
+    },
+    {
+      "name": "B/D 5",
+      "where": "row B, printed 'NET 1'",
+      "type": "button",
+      "press": "13EF",
+      "release": "13FF"
+    },
+    {
+      "name": "B/D 6",
+      "where": "row B, printed 'NET 2'",
+      "type": "button",
+      "press": "13DF",
+      "release": "13FF"
+    },
+    {
+      "name": "B/D 7",
+      "where": "row B, printed 'DDR 1'",
+      "type": "button",
+      "press": "13BF",
+      "release": "13FF"
+    },
+    {
+      "name": "B/D 8",
+      "where": "row B, printed 'DDR 2'",
+      "type": "button",
+      "press": "137F",
+      "release": "13FF"
+    },
+    {
+      "name": "B/D DDR1",
+      "where": "row B, printed 'GFX'",
+      "type": "button",
+      "press": "31EF",
+      "release": "31FF"
+    },
+    {
+      "name": "B/D DDR2",
+      "where": "row B, printed 'BFR'",
+      "type": "button",
+      "press": "31DF",
+      "release": "31FF"
+    },
+    {
+      "name": "B/D M/E1",
+      "where": "row B, printed 'FX'",
+      "type": "button",
+      "press": "33FD",
+      "release": "33FF"
+    },
+    {
+      "name": "DSK 1",
+      "where": "row UTILITY, printed '1'",
+      "type": "button",
+      "press": "12FE",
+      "release": "12FF"
+    },
+    {
+      "name": "DSK 2",
+      "where": "row UTILITY, printed '2'",
+      "type": "button",
+      "press": "12FD",
+      "release": "12FF"
+    },
+    {
+      "name": "DSK 3",
+      "where": "row UTILITY, printed '3'",
+      "type": "button",
+      "press": "12FB",
+      "release": "12FF"
+    },
+    {
+      "name": "DSK 4",
+      "where": "row UTILITY, printed '4'",
+      "type": "button",
+      "press": "12F7",
+      "release": "12FF"
+    },
+    {
+      "name": "DSK 5",
+      "where": "row UTILITY, printed 'NET 1'",
+      "type": "button",
+      "press": "12EF",
+      "release": "12FF"
+    },
+    {
+      "name": "DSK 6",
+      "where": "row UTILITY, printed 'NET 2'",
+      "type": "button",
+      "press": "12DF",
+      "release": "12FF"
+    },
+    {
+      "name": "DSK 7",
+      "where": "row UTILITY, printed 'DDR 1'",
+      "type": "button",
+      "press": "12BF",
+      "release": "12FF"
+    },
+    {
+      "name": "DSK 8",
+      "where": "row UTILITY, printed 'DDR 2'",
+      "type": "button",
+      "press": "127F",
+      "release": "12FF"
+    },
+    {
+      "name": "DSK DDR1",
+      "where": "row UTILITY, printed 'GFX'",
+      "type": "button",
+      "press": "31BF",
+      "release": "31FF"
+    },
+    {
+      "name": "DSK DDR2",
+      "where": "row UTILITY, printed 'BFR'",
+      "type": "button",
+      "press": "317F",
+      "release": "31FF"
+    },
+    {
+      "name": "DSK M/E1",
+      "where": "row UTILITY, printed 'FX / M/E 1'",
+      "type": "button",
+      "press": "33FB",
+      "release": "33FF"
+    },
+    {
+      "name": "DSK M/E2",
+      "where": "row UTILITY, printed 'AUX OUT / M/E 2'",
+      "type": "button",
+      "press": "33BF",
+      "release": "33FF"
+    },
+    {
+      "name": "DSK BFR1",
+      "where": "row UTILITY, printed 'DSK 1 / M/E 3'",
+      "type": "button",
+      "press": "337F",
+      "release": "33FF"
+    },
+    {
+      "name": "DSK Black",
+      "where": "row UTILITY, printed 'DSK 2 / M/E 4'",
+      "type": "button",
+      "press": "32F8",
+      "release": "32F9"
+    },
+    {
+      "name": "PGM 1",
+      "where": "row PROGRAM, printed '1'",
+      "type": "button",
+      "press": "11FE",
+      "release": "11FF"
+    },
+    {
+      "name": "PGM 2",
+      "where": "row PROGRAM, printed '2'",
+      "type": "button",
+      "press": "11FD",
+      "release": "11FF"
+    },
+    {
+      "name": "PGM 3",
+      "where": "row PROGRAM, printed '3'",
+      "type": "button",
+      "press": "11FB",
+      "release": "11FF"
+    },
+    {
+      "name": "PGM 4",
+      "where": "row PROGRAM, printed '4'",
+      "type": "button",
+      "press": "11F7",
+      "release": "11FF"
+    },
+    {
+      "name": "PGM 5",
+      "where": "row PROGRAM, printed 'NET 1'",
+      "type": "button",
+      "press": "11EF",
+      "release": "11FF"
+    },
+    {
+      "name": "PGM 6",
+      "where": "row PROGRAM, printed 'NET 2'",
+      "type": "button",
+      "press": "11DF",
+      "release": "11FF"
+    },
+    {
+      "name": "PGM 7",
+      "where": "row PROGRAM, printed 'DDR 1'",
+      "type": "button",
+      "press": "11BF",
+      "release": "11FF"
+    },
+    {
+      "name": "PGM 8",
+      "where": "row PROGRAM, printed 'DDR 2'",
+      "type": "button",
+      "press": "117F",
+      "release": "11FF"
+    },
+    {
+      "name": "PGM DDR1",
+      "where": "row PROGRAM, printed 'GFX'",
+      "type": "button",
+      "press": "30EF",
+      "release": "30FF"
+    },
+    {
+      "name": "PGM DDR2",
+      "where": "row PROGRAM, printed 'BFR'",
+      "type": "button",
+      "press": "30DF",
+      "release": "30FF"
+    },
+    {
+      "name": "PGM M/E1",
+      "where": "row PROGRAM, printed 'FX / M/E 1'",
+      "type": "button",
+      "press": "31FE",
+      "release": "31FF"
+    },
+    {
+      "name": "PGM M/E2",
+      "where": "row PROGRAM, printed 'AUX OUT / M/E 2'",
+      "type": "button",
+      "press": "31FD",
+      "release": "31FF"
+    },
+    {
+      "name": "PGM BFR1",
+      "where": "row PROGRAM, printed 'DSK 1 / M/E 3'",
+      "type": "button",
+      "press": "31FB",
+      "release": "31FF"
+    },
+    {
+      "name": "PGM Black",
+      "where": "row PROGRAM, printed 'DSK 2 / M/E 4'",
+      "type": "button",
+      "press": "31F7",
+      "release": "31FF"
+    },
+    {
+      "name": "PVW 1",
+      "where": "row PREVIEW, printed '1'",
+      "type": "button",
+      "press": "10FE",
+      "release": "10FF"
+    },
+    {
+      "name": "PVW 2",
+      "where": "row PREVIEW, printed '2'",
+      "type": "button",
+      "press": "10FD",
+      "release": "10FF"
+    },
+    {
+      "name": "PVW 3",
+      "where": "row PREVIEW, printed '3'",
+      "type": "button",
+      "press": "10FB",
+      "release": "10FF"
+    },
+    {
+      "name": "PVW 4",
+      "where": "row PREVIEW, printed '4'",
+      "type": "button",
+      "press": "10F7",
+      "release": "10FF"
+    },
+    {
+      "name": "PVW 5",
+      "where": "row PREVIEW, printed 'NET 1'",
+      "type": "button",
+      "press": "10EF",
+      "release": "10FF"
+    },
+    {
+      "name": "PVW 6",
+      "where": "row PREVIEW, printed 'NET 2'",
+      "type": "button",
+      "press": "10DF",
+      "release": "10FF"
+    },
+    {
+      "name": "PVW 7",
+      "where": "row PREVIEW, printed 'DDR 1'",
+      "type": "button",
+      "press": "10BF",
+      "release": "10FF"
+    },
+    {
+      "name": "PVW 8",
+      "where": "row PREVIEW, printed 'DDR 2'",
+      "type": "button",
+      "press": "107F",
+      "release": "10FF"
+    },
+    {
+      "name": "PVW DDR1",
+      "where": "row PREVIEW, printed 'GFX'",
+      "type": "button",
+      "press": "30BF",
+      "release": "30FF"
+    },
+    {
+      "name": "PVW DDR2",
+      "where": "row PREVIEW, printed 'BFR'",
+      "type": "button",
+      "press": "307F",
+      "release": "30FF"
+    },
+    {
+      "name": "PVW M/E1",
+      "where": "row PREVIEW, printed 'FX / M/E 1'",
+      "type": "button",
+      "press": "30FE",
+      "release": "30FF"
+    },
+    {
+      "name": "PVW M/E2",
+      "where": "row PREVIEW, printed 'AUX OUT / M/E 2'",
+      "type": "button",
+      "press": "30FD",
+      "release": "30FF"
+    },
+    {
+      "name": "PVW BFR1",
+      "where": "row PREVIEW, printed 'DSK 1 / M/E 3'",
+      "type": "button",
+      "press": "30FB",
+      "release": "30FF"
+    },
+    {
+      "name": "PVW Black",
+      "where": "row PREVIEW, printed 'DSK 2 / M/E 4'",
+      "type": "button",
+      "press": "30F7",
+      "release": "30FF"
+    },
+    {
+      "name": "KNOB A PUSH",
+      "type": "button",
+      "press": "32E9",
+      "release": "32F9",
+      "section": "EXTRA",
+      "led": false
+    },
+    {
+      "name": "KNOB B PUSH",
+      "type": "button",
+      "press": "32F1",
+      "release": "32F9",
+      "section": "EXTRA",
+      "led": false
+    },
+    {
+      "name": "KNOB C PUSH",
+      "type": "button",
+      "press": "32B9",
+      "release": "32F9",
+      "section": "EXTRA",
+      "led": false
+    },
+    {
+      "name": "KNOB SELECT PUSH",
+      "type": "button",
+      "press": "4010",
+      "release": "4090",
+      "section": "EXTRA",
+      "led": false
+    },
+    {
+      "name": "KNOB RATE PUSH",
+      "type": "button",
+      "press": "4080",
+      "release": "4090",
+      "section": "EXTRA",
+      "led": false
+    },
+    {
+      "name": "SHIFT",
+      "where": "top middle, printed 'SHIFT'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "33F7",
+      "release": "33FF"
+    },
+    {
+      "name": "CTRL",
+      "where": "top middle, printed 'CTRL'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "33EF",
+      "release": "33FF"
+    },
+    {
+      "name": "MACRO",
+      "where": "top middle, printed 'MACRO'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "35F7",
+      "release": "35FF"
+    },
+    {
+      "name": "REC",
+      "where": "RECORD section, printed 'REC'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "45EF",
+      "release": "45FF"
+    },
+    {
+      "name": "STRM",
+      "where": "RECORD section, printed 'STRM'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "45DF",
+      "release": "45FF"
+    },
+    {
+      "name": "GRAB",
+      "where": "RECORD section, printed 'GRAB'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "45BF",
+      "release": "45FF"
+    },
+    {
+      "name": "ME DLG M/E1",
+      "where": "M/E DELEGATE section, printed 'M/E 1'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "34FE",
+      "release": "34FF"
+    },
+    {
+      "name": "ME DLG M/E2",
+      "where": "M/E DELEGATE section, printed 'M/E 2'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "34FD",
+      "release": "34FF"
+    },
+    {
+      "name": "ME DLG M/E3",
+      "where": "M/E DELEGATE section, printed 'M/E 3'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "34FB",
+      "release": "34FF"
+    },
+    {
+      "name": "ME DLG M/E4",
+      "where": "M/E DELEGATE section, printed 'M/E 4'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "34F7",
+      "release": "34FF"
+    },
+    {
+      "name": "MP DLG DDR1",
+      "where": "MEDIA PLAYERS delegate, printed 'DDR 1'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "43FE",
+      "release": "43FF"
+    },
+    {
+      "name": "MP DLG DDR2",
+      "where": "MEDIA PLAYERS delegate, printed 'DDR 2'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "43FD",
+      "release": "43FF"
+    },
+    {
+      "name": "MP DLG GFX",
+      "where": "MEDIA PLAYERS delegate, printed 'GFX'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "43FB",
+      "release": "43FF"
+    },
+    {
+      "name": "MP DLG SOUND",
+      "where": "MEDIA PLAYERS delegate, printed 'SOUND'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "43EF",
+      "release": "43FF"
+    },
+    {
+      "name": "MP PREV",
+      "where": "MEDIA PLAYERS, skip back |<",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "42FE",
+      "release": "42FF"
+    },
+    {
+      "name": "MP STOP",
+      "where": "MEDIA PLAYERS, stop square",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "42FD",
+      "release": "42FF"
+    },
+    {
+      "name": "MP PLAY",
+      "where": "MEDIA PLAYERS, play triangle",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "42FB",
+      "release": "42FF"
+    },
+    {
+      "name": "MP NEXT",
+      "where": "MEDIA PLAYERS, skip forward >|",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "42F7",
+      "release": "42FF"
+    },
+    {
+      "name": "PREV PRESET",
+      "where": "MEDIA PLAYERS, printed 'PREV PRESET'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "457F",
+      "release": "45FF"
+    },
+    {
+      "name": "NEXT PRESET",
+      "where": "MEDIA PLAYERS, printed 'NEXT PRESET'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "447F",
+      "release": "44FF"
+    },
+    {
+      "name": "LOOP",
+      "where": "MEDIA PLAYERS, printed 'LOOP'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "43DF",
+      "release": "43FF"
+    },
+    {
+      "name": "SINGLE",
+      "where": "MEDIA PLAYERS, printed 'SINGLE'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "43BF",
+      "release": "43FF"
+    },
+    {
+      "name": "AUTO PLAY",
+      "where": "MEDIA PLAYERS, printed 'AUTO PLAY'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "437F",
+      "release": "43FF"
+    },
+    {
+      "name": "POS/SCALE",
+      "where": "POSITIONER, printed 'POS/SCALE'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "45FE",
+      "release": "45FF"
+    },
+    {
+      "name": "ROT",
+      "where": "POSITIONER, printed 'ROT'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "45FD",
+      "release": "45FF"
+    },
+    {
+      "name": "CROP",
+      "where": "POSITIONER, printed 'CROP'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "45FB",
+      "release": "45FF"
+    },
+    {
+      "name": "RESET",
+      "where": "POSITIONER, printed 'RESET'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "45F7",
+      "release": "45FF"
+    },
+    {
+      "name": "SHTL",
+      "where": "POSITIONER, printed 'SHTL'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "44BF",
+      "release": "44FF"
+    },
+    {
+      "name": "TR DLG BKGD",
+      "where": "TRANSITION delegate, printed 'BKGD'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "42EF",
+      "release": "42FF"
+    },
+    {
+      "name": "TR DLG DSK1",
+      "where": "TRANSITION delegate, printed 'DSK 1'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "42DF",
+      "release": "42FF"
+    },
+    {
+      "name": "TR DLG DSK2",
+      "where": "TRANSITION delegate, printed 'DSK 2'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "42BF",
+      "release": "42FF"
+    },
+    {
+      "name": "FADE",
+      "where": "TRANSITION, printed 'FADE'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "427F",
+      "release": "42FF"
+    },
+    {
+      "name": "TRANS",
+      "where": "TRANSITION, printed 'TRANS'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "41FE",
+      "release": "41FF"
+    },
+    {
+      "name": "DSK2 TAKE",
+      "where": "next to T-bar, top left, printed 'DSK 2 TAKE'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "41FD",
+      "release": "41FF"
+    },
+    {
+      "name": "DSK2 AUTO",
+      "where": "next to T-bar, top right, printed 'DSK 2 AUTO'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "41FB",
+      "release": "41FF"
+    },
+    {
+      "name": "DSK1 TAKE",
+      "where": "next to T-bar, second row left (behind the T-bar), 'DSK 1 TAKE'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "41F7",
+      "release": "41FF"
+    },
+    {
+      "name": "DSK1 AUTO",
+      "where": "next to T-bar, second row right, printed 'DSK 1 AUTO'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "41EF",
+      "release": "41FF"
+    },
+    {
+      "name": "FTB",
+      "where": "bottom right, printed 'FTB M/E'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "417F",
+      "release": "41FF"
+    },
+    {
+      "name": "TAKE",
+      "where": "TRANSITION, big 'TAKE'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "41DF",
+      "release": "41FF"
+    },
+    {
+      "name": "AUTO",
+      "where": "TRANSITION, big 'AUTO'",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "41BF",
+      "release": "41FF"
+    },
+    {
+      "name": "POS DLG M/E A/C",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "44FD",
+      "release": "44FF",
+      "verified": "press seen in panel_test"
+    },
+    {
+      "name": "POS DLG M/E B/D",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "44FB",
+      "release": "44FF",
+      "verified": "press seen in panel_test"
+    },
+    {
+      "name": "POS DLG DSK1",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "44F7",
+      "release": "44FF",
+      "verified": "press seen in panel_test"
+    },
+    {
+      "name": "POS DLG DSK2",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "44EF",
+      "release": "44FF",
+      "verified": "press seen in panel_test"
+    },
+    {
+      "name": "LIVESET",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "44FE",
+      "release": "44FF",
+      "verified": "LED seen, press code assumed from the bit"
+    },
+    {
+      "name": "PTZ",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "44DF",
+      "release": "44FF",
+      "verified": "LED seen, press code assumed from the bit"
+    },
+    {
+      "name": "PREVIZ",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "3279",
+      "release": "32F9",
+      "verified": "LED seen, press code assumed from the bit"
+    },
+    {
+      "name": "ALT",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "33DF",
+      "release": "33FF",
+      "verified": "LED seen, press code assumed from the bit"
+    },
+    {
+      "name": "A B",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "35FD",
+      "release": "35FF",
+      "verified": "LED seen, press code assumed from the bit"
+    },
+    {
+      "name": "C D",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "35FB",
+      "release": "35FF",
+      "verified": "LED seen, press code assumed from the bit"
+    },
+    {
+      "name": "COMP",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "35EF",
+      "release": "35FF",
+      "verified": "LED seen, press code assumed from the bit"
+    },
+    {
+      "name": "PTZ SEL",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "35DF",
+      "release": "35FF",
+      "verified": "LED seen, press code assumed from the bit"
+    },
+    {
+      "name": "PTZ STORE",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "35BF",
+      "release": "35FF",
+      "verified": "LED seen, press code assumed from the bit"
+    },
+    {
+      "name": "PTZ CALL",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "357F",
+      "release": "35FF",
+      "verified": "LED seen, press code assumed from the bit"
+    },
+    {
+      "name": "JOYSTICK BUTTON",
+      "where": "button on the PTZ joystick",
+      "section": "EXTRA",
+      "type": "button",
+      "press": "32D9",
+      "release": "32F9",
+      "led": false,
+      "verified": "group/bit from user, press code assumed from the bit"
+    }
+  ]
+}
