@@ -133,8 +133,10 @@ class Panel:
 
 # ---------------------------------------------------------------- vMix
 class VMix:
-    def __init__(self, host, on_tally, verbose=False):
+    def __init__(self, host, on_tally, verbose=False, port=8099, on_act=None):
         self.host = host
+        self.on_act = on_act or (lambda name, args: None)
+        self.port = port
         self.on_tally = on_tally
         self.verbose = verbose
         self.sock = None
@@ -144,18 +146,24 @@ class VMix:
     def run(self):
         while True:
             try:
-                s = socket.create_connection((self.host, 8099), timeout=3)
+                s = socket.create_connection((self.host, self.port), timeout=3)
                 s.settimeout(None)
                 with self.lock:
                     self.sock = s
-                log(f"connected to vMix at {self.host}")
+                log(f"connected to vMix at {self.host}:{self.port}")
                 s.sendall(b"SUBSCRIBE TALLY\r\n")
+                s.sendall(b"SUBSCRIBE ACTS\r\n")
                 s.sendall(b"TALLY\r\n")
+                for act in ("InputPreview", "Recording", "Streaming", "FadeToBlack"):
+                    s.sendall(f"ACTS {act}\r\n".encode())     # current state at connect
                 buf = b""
                 while True:
                     data = s.recv(4096)
                     if not data:
-                        raise ConnectionError("vMix closed the connection")
+                        if buf:
+                            log(f"   vMix sent before closing: {buf!r}")
+                        raise ConnectionError("vMix closed the connection right after connecting - "
+                                              "check Settings > Web Controller (see README)")
                     buf += data
                     while b"\r\n" in buf:
                         line, buf = buf.split(b"\r\n", 1)
@@ -165,14 +173,28 @@ class VMix:
                     self.sock = None
                 log(f"vMix not reachable ({e}), retrying in 2 s")
                 self.on_tally("")          # all tally LEDs off while disconnected
+                self.on_act("Disconnected", [])
                 time.sleep(2)
 
     def handle(self, line):
-        if self.verbose:
-            log(f"   vMix -> {line}")
+        ok = line.startswith(("TALLY OK", "SUBSCRIBE OK", "FUNCTION OK", "ACTS OK", "ACTS ER"))
+        if self.verbose or not ok:
+            log(f"   vMix -> {line}")     # always show errors and anything unexpected
         parts = line.split(" ")
         if len(parts) >= 3 and parts[0] == "TALLY" and parts[1] == "OK":
             self.on_tally(parts[2])
+        elif len(parts) >= 3 and parts[0] == "ACTS" and parts[1] == "OK":
+            self.on_act(parts[2], parts[3:])
+        elif len(parts) >= 3 and parts[0] == "ACTS" and parts[1] == "ER":
+            pass                        # e.g. "ER No Input": nothing on preview
+
+    def send_raw(self, text):
+        with self.lock:
+            if self.sock:
+                try:
+                    self.sock.sendall(text.encode() + b"\r\n")
+                except OSError:
+                    pass
 
     def function(self, text):
         name, _, query = text.partition(" ")
@@ -203,6 +225,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", required=True, help="panel serial port, /dev/ttyUSB0 or COM3")
     ap.add_argument("--vmix", default="127.0.0.1", help="vMix PC address (default: this PC)")
+    ap.add_argument("--vmix-port", type=int, default=8099,
+                    help="vMix TCP API port (8099; 8088 is the HTTP API, which this bridge doesn't use)")
     ap.add_argument("--mapping", default="mapping.json")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
@@ -248,12 +272,18 @@ def main():
     held = set()                 # buttons currently held (lit while held)
     tbar_end = set()             # which T-bar end LED is lit
     tally = {"pgm": set(), "pvw": set()}
+    status = {"Recording": False, "Streaming": False, "FadeToBlack": False}
+    STATUS_LED = {"Recording": "REC", "Streaming": "STRM", "FadeToBlack": "FTB"}
+    status = {"Recording": False, "Streaming": False, "FadeToBlack": False}
+    STATUS_LED = {"Recording": "REC", "Streaming": "STRM", "FadeToBlack": "FTB"}
     led_lock = threading.Lock()
 
     def refresh_leds():
         with led_lock:
             want = {g: 0xFF for g in led_groups}
             lit = set(held) | tbar_end
+            lit |= {STATUS_LED[k] for k, on in status.items() if on}
+            lit |= {STATUS_LED[k] for k, on in status.items() if on}
             lit |= {f"PGM {s}" for s, n in cfg["inputs"].items() if n in tally["pgm"]}
             lit |= {f"PVW {s}" for s, n in cfg["inputs"].items() if n in tally["pvw"]}
             for name in lit:
@@ -263,12 +293,39 @@ def main():
             for g, v in want.items():
                 panel.set_group(g, v)
 
+    vmix = None
+
     def on_tally(s):
+        # Program comes from the tally. Preview only when the tally shows it: if the
+        # preview input is also on program, the tally just says "program", so the
+        # InputPreview activator (on_act) keeps track of preview instead.
         tally["pgm"] = {i + 1 for i, ch in enumerate(s) if ch == "1"}
-        tally["pvw"] = {i + 1 for i, ch in enumerate(s) if ch == "2"}
+        pvw = {i + 1 for i, ch in enumerate(s) if ch == "2"}
+        if pvw or not s:
+            tally["pvw"] = pvw
+        refresh_leds()
+        if s and vmix is not None:
+            vmix.send_raw("ACTS InputPreview")     # resync, activator events can be missed
+
+    def on_act(name, a):
+        if name == "Disconnected":
+            for k in status:
+                status[k] = False
+            tally["pvw"] = set()
+        elif name == "InputPreview" and a and a[0].isdigit():
+            n = int(a[0])
+            on = a[1] != "0" if len(a) > 1 else True      # "ACTS InputPreview" answers without a state
+            if on:
+                tally["pvw"] = {n}
+            else:
+                tally["pvw"].discard(n)
+        elif name in status and a:
+            status[name] = a[-1] == "1"
+        else:
+            return
         refresh_leds()
 
-    vmix = VMix(args.vmix, on_tally, args.verbose)
+    vmix = VMix(args.vmix, on_tally, args.verbose, args.vmix_port, on_act)
 
     def press(name):
         row = name.split(" ")[0]
@@ -290,6 +347,7 @@ def main():
     state = dict(idle)
     enc_last = {}
     tbar_flipped, tbar_last = None, None
+    tbar_locked = False          # after a completed pull: ignore the bar until it leaves the end
 
     try:
         while True:
@@ -333,8 +391,15 @@ def main():
                 v = val
                 if tbar_flipped is None:
                     tbar_flipped = v > 127
+                    tbar_locked = v <= 10 or v >= 245   # parked at an end: wait until it moves
                 if tbar_flipped:
                     v = 255 - v
+                if tbar_locked:
+                    # the bar is still settling at the end it just reached; values here would
+                    # drag vMix's fader back. Wait until it has clearly started the next pull.
+                    if v < 12:
+                        continue
+                    tbar_locked = False
                 if v >= 250:                 # end of travel: finish the transition, flip
                     v = 255
                 if v != tbar_last:
@@ -343,6 +408,7 @@ def main():
                 if v == 255:
                     tbar_flipped = not tbar_flipped
                     tbar_last = None
+                    tbar_locked = True
     except KeyboardInterrupt:
         log("stopping")
     finally:
