@@ -1,23 +1,24 @@
 # XD460 vMix Bridge
-
+ 
 Use a **NewTek TriCaster XD460 control surface** with **vMix**, including tally lights on the buttons.
-
+ 
 The panel talks to its host over a simple serial protocol. This project documents that protocol and provides a bridge that turns button presses, the T-bar and the knobs into vMix TCP API commands, and lights the Program and Preview buttons from vMix's tally.
-
+ 
 > Not affiliated with NewTek, Vizrt or StudioCoast. TriCaster is a trademark of Vizrt; vMix is a trademark of StudioCoast. The protocol was worked out by observing the panel and the original TriCaster software, nothing was decompiled.
-
+ 
 ## Features
-
+ 
 - **Buttons → vMix functions.** Program and Preview rows cut or preview inputs, TAKE / AUTO / FTB / DSK / record / stream / media player keys are pre-assigned, everything is configurable in one JSON file.
-- **Tally LEDs.** Program and Preview buttons follow vMix's tally live (`SUBSCRIBE TALLY`).
-- **T-bar** with full 0-255 resolution via `SetFader`. It flips direction after every full pull like a hardware switcher, and the LEDs at both ends show where the bar rests.
+- **Tally LEDs.** Program and Preview buttons follow vMix live (`SUBSCRIBE TALLY` for program, the `InputPreview` activator for preview, so an input that is on program and preview at the same time lights both buttons).
+- **Status LEDs.** REC, STRM and FTB light while vMix is recording, streaming or faded to black (`SUBSCRIBE ACTS`).
+- **T-bar** with full 0-255 resolution via `SetFader`. It flips direction after every full pull like a hardware switcher, ignores the bar while it settles at the end, and the LEDs at both ends show where the bar rests.
 - **Knobs** can trigger any vMix function per click, left and right separately.
 - **Other buttons** light while held, so you can see the panel is alive.
 - **Reconnects** to vMix automatically. Tally LEDs go dark while vMix is unreachable.
 - Runs on **Linux and Windows**, on the vMix PC or anywhere on the network.
-
+ 
 ## Files
-
+ 
 | File | Purpose |
 |---|---|
 | `vmix_bridge.py` | The bridge. Panel ↔ vMix TCP API with tally. |
@@ -26,58 +27,58 @@ The panel talks to its host over a simple serial protocol. This project document
 | `panel_test.py` | Test tool for buttons and LEDs, no vMix needed. |
 | `surface_learn.py` | Capture tool used to build `mapping.json` (monitor, guided learning, export). |
 | `led_probe.py` | Low-level tool to send raw messages to the panel and log the result. |
-
+ 
 ## Requirements
-
+ 
 - Python 3.8 or newer
 - [pyserial](https://pypi.org/project/pyserial/)
 - vMix with the TCP API reachable on port 8099
-
+ 
 ```bash
 # Arch / CachyOS
 sudo pacman -S python-pyserial
-
+ 
 # Debian / Ubuntu
 sudo apt install python3-serial
-
+ 
 # Windows (or any system with pip)
 pip install pyserial
 ```
-
+ 
 **Serial port permissions on Linux:** add yourself to the group that owns the port, then log out and back in.
-
+ 
 ```bash
 sudo usermod -aG uucp $USER      # Arch / CachyOS
 sudo usermod -aG dialout $USER   # Debian / Ubuntu
 ```
-
+ 
 The panel shows up as a USB serial port (`/dev/ttyUSB0` on Linux, `COMx` on Windows). Unplug and replug it and run `ls /dev/ttyUSB*` to find out which one it is.
-
+ 
 ## Quick start
-
+ 
 1. **Test the panel** (optional, but quick):
    ```bash
    python3 panel_test.py --port /dev/ttyUSB0
    ```
    Option `1` lights every LED, option `4` echoes button presses.
-
+ 
 2. **Run the bridge:**
    ```bash
    python3 vmix_bridge.py --port /dev/ttyUSB0 --vmix 192.168.1.50
    ```
    Leave out `--vmix` when vMix runs on the same PC. Add `-v` to see every message in both directions.
-
+ 
 3. **Adjust `vmix_config.json`** to taste and restart the bridge.
-
+ 
 ## Configuration
-
+ 
 `vmix_config.json` is written with defaults on the first run.
-
+ 
 ```jsonc
 {
   // which vMix input each button position stands for
   "inputs": { "1": 1, "2": 2, ..., "8": 8, "DDR1": 9, "DDR2": 10, "M/E1": 11, "M/E2": 12, "BFR1": 13 },
-
+ 
   // functions for whole rows, {input} is replaced with the number from "inputs"
   "row_functions": {
     "PGM": "CutDirect Input={input}",
@@ -85,7 +86,7 @@ The panel shows up as a USB serial port (`/dev/ttyUSB0` on Linux, `COMx` on Wind
     "DSK": "PreviewOverlayInput1 Input={input}",
     "KEY": "PreviewOverlayInput2 Input={input}"
   },
-
+ 
   // single buttons, by the name used in mapping.json
   "buttons": {
     "TAKE": "Cut",
@@ -93,42 +94,42 @@ The panel shows up as a USB serial port (`/dev/ttyUSB0` on Linux, `COMx` on Wind
     "FTB": "FadeToBlack",
     "REC": "StartStopRecording"
   },
-
+ 
   // knobs: one function per click
   "knobs": {
     "ENC RATE": { "left": "", "right": "" }
   },
-
+ 
   // set to false to ignore the T-bar
   "tbar": true
 }
 ```
-
+ 
 Functions use the [vMix shortcut function names](https://img.vmix.com/help/ShortcutFunctionReference.html). Parameters follow the HTTP API query string syntax, joined with `&`, for example `CutDirect Input=3` or `SetVolume Input=2&Value=50`.
-
+ 
 Button names come from `mapping.json`. Run `python3 surface_learn.py export` to get a readable list as `controls.csv`.
-
+ 
 ## Protocol
-
+ 
 Everything below was observed on an XD460 panel connected to a TriCaster TC1.
-
+ 
 ### Connection
-
+ 
 - USB with an FTDI FT232 USB-serial chip inside (VID `0403`, PID `6001`), so the standard FTDI / `ftdi_sio` driver works.
 - **9600 baud, 8N1**, no flow control. The TriCaster software raises DTR and RTS when it connects and drops them when it disconnects.
-
+ 
 ### Message format
-
+ 
 Every message is **4 ASCII hex characters followed by a carriage return** (`\r`), in both directions:
-
+ 
 ```
 gg vv \r
 │  └─ value
 └──── group
 ```
-
+ 
 ### Handshake
-
+ 
 | Host sends | Panel answers |
 |---|---|
 | `I` | `~009` |
@@ -137,17 +138,17 @@ gg vv \r
 | `1701` | |
 | `1600` | |
 | `ggFF` for every LED group | |
-
+ 
 On shutdown the host sends `ggFF` for every group, then `1700` and `16FF`. Groups `16` and `17` made no visible difference in testing; the bridge sends them exactly like the TriCaster does.
-
+ 
 The panel sends button presses even without the handshake.
-
+ 
 ### Buttons (panel → host)
-
+ 
 Each group holds up to 8 buttons, one bit each. **A cleared bit means pressed.** The panel always sends the whole group, so several buttons held at once arrive as one message (for example `13FC` = B/D 1 and B/D 2).
-
+ 
 Most groups rest at `FF`. Two exceptions: group `32` rests at `F9` and group `40` rests at `90`, because some of their bits are unused and read as 0.
-
+ 
 | Group | Buttons |
 |---|---|
 | `10` | Preview 1-8 |
@@ -164,25 +165,25 @@ Most groups rest at `FF`. Two exceptions: group `32` rests at `F9` and group `40
 | `43` | Media player delegates, LOOP, SINGLE, AUTO PLAY |
 | `44` | LIVESET, positioner delegates, PTZ, SHTL, NEXT PRESET |
 | `45` | POS/SCALE, ROT, CROP, RESET, REC, STRM, GRAB, PREV PRESET |
-
+ 
 The exact bit of every button is in `mapping.json`.
-
+ 
 ### LEDs (host → panel)
-
+ 
 LEDs use **the same groups and bits as the buttons**, with the same logic: **a cleared bit means the LED is on**. Each message sets all 8 LEDs of a group at once.
-
+ 
 ```
 10FB   Preview row: only PVW 3 lit
 11FF   Program row: all off
 1000   Preview row: all lit
 ```
-
+ 
 The TriCaster only sends a group when its LEDs change.
-
+ 
 Group `40`, bits 0 and 1 are the two LEDs at the ends of the T-bar (bit 1 = bar at the `00` end, bit 0 = bar at the `FF` end). Knob pushes and the joystick button have no LEDs.
-
+ 
 ### Analog controls (panel → host)
-
+ 
 | Group | Control | Value |
 |---|---|---|
 | `80` | T-bar | `00`-`FF` absolute position |
@@ -191,39 +192,38 @@ Group `40`, bits 0 and 1 are the two LEDs at the ends of the T-bar (bit 1 = bar 
 | `37` | Knob C | 8-bit counter |
 | `46` | Knob SELECT | 8-bit counter |
 | `47` | Knob RATE | 8-bit counter |
-
+ 
 The knobs are endless encoders. Their counter goes up when turned clockwise and wraps from `FF` to `00`, so compare each value with the previous one to get the direction.
-
+ 
 After the handshake the panel reports the current T-bar position.
-
+ 
 ### Heartbeat
-
+ 
 After the handshake the panel sends a bare `\r` about every 0.5 seconds. The TriCaster software sends nothing regularly in return.
-
+ 
 ### Not understood yet
-
+ 
 - While an AUTO transition runs, the TriCaster sends `8000` to the panel about every 40 ms. Not needed for the bridge.
 - Groups `16` and `17` (see handshake).
-
+ 
 ## Mapping your own panel
-
+ 
 `mapping.json` matches an XD460 panel. If yours differs, or you want to map another panel that uses the same protocol:
-
+ 
 ```bash
 python3 surface_learn.py monitor --port /dev/ttyUSB0   # raw view of everything the panel sends
 python3 surface_learn.py guided  --port /dev/ttyUSB0   # asks for each control by name
 python3 surface_learn.py export                        # writes controls.csv
 ```
-
+ 
 To find LED positions, use `panel_test.py` (option `3`, LED walk). To experiment with raw messages, use `led_probe.py`.
-
+ 
 ## Roadmap
-
-- FTB, record and stream LEDs from vMix state (`SUBSCRIBE ACTS`)
+ 
 - T-bar end LEDs off while an AUTO transition runs
 - Joystick axes for PTZ control
 - Default actions for the remaining buttons (positioner, PTZ, LiveSet)
-
+ 
 ## License
-
-TBD
+ 
+MIT
