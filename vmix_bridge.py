@@ -2,6 +2,8 @@
 """
 vmix_bridge.py - TriCaster TC1SP control surface -> vMix (TCP API), with tally LEDs.
 
+With love by Tillikum and the NFC video team - https://github.com/Tillihusky/tricaster-surface-to-vmix
+
 What it does:
   * Opens the panel at 9600 8N1 and does the same handshake as the TriCaster
     software (I, V, T, 1701, 1600, then all LED groups off).
@@ -13,6 +15,20 @@ What it does:
   * The two LEDs at the ends of the T-bar light when the bar is fully at that end.
   * PTZ joystick -> PTZMove... with variable speed, twist -> PTZZoomIn/Out,
     for the camera on preview (or a fixed input, see "ptz" in vmix_config.json).
+  * PTZ / SHTL buttons switch the joystick: in SHTL mode the twist shuttles the
+    video on preview backwards and forwards, faster the further it's twisted,
+    and the joystick button plays / pauses it.
+  * SELECT knob = previous / next effect on vMix's transition button 1, starting from
+    whatever is selected there right now (push: back to Fade),
+    RATE knob = its duration (push: back to 500 ms). AUTO runs that transition.
+  * FADE switches the transition to Fade, TRANS back to the last other effect
+    (Zoom if there was none). Their LEDs show which of the two is active.
+  * DSK row: turns that input on / off as overlay 1, with overlay 1's transition
+    (same as the overlay 1 button of an input in vMix). The DSK LED shows which
+    input is on overlay 1, KEY row LEDs overlay 2 (blinking = only in preview).
+  * PGM LEDs show vMix's main program input only, not inputs that are on air as overlays.
+  * Knob A = keyboard Up / Down (push = Enter), sent to the active window on the
+    vMix PC. SHIFT, CTRL and ALT work like on a keyboard while held.
 
 Files (same folder):
   mapping.json        made by surface_learn.py (button codes = LED bits)
@@ -29,6 +45,8 @@ import os
 import socket
 import threading
 import time
+import urllib.parse
+import xml.etree.ElementTree as ET
 
 import serial
 
@@ -42,7 +60,7 @@ DEFAULT_CONFIG = {
     "inputs": {slot: i + 1 for i, slot in enumerate(SLOTS)},
     "buttons": {
         "TAKE": "Cut",
-        "AUTO": "Fade",
+        "AUTO": "Transition1",
         "FTB": "FadeToBlack",
         "DSK1 TAKE": "OverlayInput1",
         "DSK1 AUTO": "OverlayInput1",
@@ -58,12 +76,35 @@ DEFAULT_CONFIG = {
     "row_functions": {
         "PGM": "CutDirect Input={input}",
         "PVW": "PreviewInput Input={input}",
-        "DSK": "PreviewOverlayInput1 Input={input}",
+        "DSK": "OverlayInput1 Input={input}",
         "KEY": "PreviewOverlayInput2 Input={input}"
     },
-    "knobs": {
-        "ENC RATE": {"left": "", "right": ""},
-        "ENC SELECT": {"left": "", "right": ""}
+    "knobs": {},
+    "transition": {
+        "enabled": True,
+        "default_effect": "Fade",
+        "default_duration": 500,
+        "duration_step": 100,
+        "min_duration": 100,
+        "max_duration": 10000,
+        "effects": ["Fade", "Zoom", "Wipe", "Slide", "Fly", "CrossZoom", "FlyRotate",
+                    "Cube", "CubeZoom", "VerticalWipe", "VerticalSlide", "Merge",
+                    "WipeReverse", "SlideReverse", "VerticalWipeReverse",
+                    "VerticalSlideReverse", "BarnDoor", "RollerDoor", "AlphaFade",
+                    "Stinger1", "Stinger2", "Stinger3", "Stinger4",
+                    "Stinger5", "Stinger6", "Stinger7", "Stinger8"]
+    },
+    "overlay_rows": {"DSK": 1, "KEY": 2},
+    "overlay_preview_blink": True,
+    "keys": {
+        "ENC A": {"left": "{UP}", "right": "{DOWN}"},
+        "KNOB A PUSH": "{ENTER}"
+    },
+    "shuttle": {
+        "max_speed": 8.0,
+        "curve": 1.5,
+        "invert": False,
+        "update_ms": 100
     },
     "tbar": True,
     "ptz": {
@@ -152,6 +193,9 @@ class VMix:
     def __init__(self, host, on_tally, verbose=False, port=8099, on_act=None):
         self.host = host
         self.on_act = on_act or (lambda name, args: None)
+        self.xml_event = threading.Event()
+        self.xml_lock = threading.Lock()
+        self.xml_root = None
         self.port = port
         self.on_tally = on_tally
         self.verbose = verbose
@@ -183,7 +227,19 @@ class VMix:
                     buf += data
                     while b"\r\n" in buf:
                         line, buf = buf.split(b"\r\n", 1)
-                        self.handle(line.decode("utf-8", "replace"))
+                        text = line.decode("utf-8", "replace")
+                        parts = text.split(" ")
+                        if len(parts) == 2 and parts[0] == "XML" and parts[1].isdigit():
+                            n = int(parts[1])              # "XML <length>" then the XML itself
+                            while len(buf) < n:
+                                more = s.recv(65536)
+                                if not more:
+                                    break
+                                buf += more
+                            self.got_xml(buf[:n])
+                            buf = buf[n:]
+                        else:
+                            self.handle(text)
             except OSError as e:
                 with self.lock:
                     self.sock = None
@@ -203,6 +259,23 @@ class VMix:
             self.on_act(parts[2], parts[3:])
         elif len(parts) >= 3 and parts[0] == "ACTS" and parts[1] == "ER":
             pass                        # e.g. "ER No Input": nothing on preview
+
+    def got_xml(self, data):
+        try:
+            self.xml_root = ET.fromstring(data.decode("utf-8", "replace"))
+        except ET.ParseError:
+            self.xml_root = None
+        self.xml_event.set()
+
+    def query_xml(self, timeout=1.0):
+        """vMix's full state as XML (inputs with position/duration, transitions...).
+        Don't call this from the vMix thread itself."""
+        with self.xml_lock:                 # one question at a time
+            self.xml_event.clear()
+            self.send_raw("XML")
+            if self.xml_event.wait(timeout):
+                return self.xml_root
+            return None
 
     def send_raw(self, text):
         with self.lock:
@@ -311,6 +384,190 @@ class PTZ:
                 self.last_send = now
 
 
+# ---------------------------------------------------------------- shuttle (joystick twist in SHTL mode)
+class Shuttle:
+    """Shuttles the video on preview with the joystick twist.
+
+    vMix can't play normal videos backwards, so the bridge pauses the video and moves
+    the play position itself with SetPosition, several times a second, in both directions.
+    """
+
+    def __init__(self, cfg, vmix, target_of):
+        self.cfg = {**DEFAULT_CONFIG["shuttle"], **cfg}
+        self.vmix = vmix
+        self.target_of = target_of
+        self.speed = 0.0                    # requested speed, x realtime, negative = backwards
+        self.input = None                   # input being shuttled
+        self.pos = 0.0
+        self.duration = 0.0
+        self.failed = False                 # preview isn't a video, don't retry until released
+        self.lock = threading.Lock()
+        threading.Thread(target=self.run, daemon=True).start()
+
+    def set_twist(self, n):
+        """n = twist from -1 (full left) to 1 (full right), 0 = centre."""
+        if self.cfg["invert"]:
+            n = -n
+        if n == 0:
+            speed = 0.0
+        else:
+            mag = max(0.1, abs(n) ** self.cfg["curve"]) * self.cfg["max_speed"]
+            speed = mag if n > 0 else -mag
+        with self.lock:
+            self.speed = speed
+            if speed == 0:
+                self.failed = False
+
+    def stop(self):
+        with self.lock:
+            self.speed = 0.0
+            self.input = None
+
+    def start(self, target):
+        root = self.vmix.query_xml()
+        node = None
+        if root is not None:
+            for inp in root.iter("input"):
+                if inp.get("number") == str(target):
+                    node = inp
+        try:
+            duration = float(node.get("duration", "0") or 0) if node is not None else 0
+        except ValueError:
+            duration = 0
+        if duration <= 0:
+            log(f"shuttle: input {target} on preview is not a video, nothing to shuttle")
+            return False
+        self.input = target
+        self.pos = float(node.get("position", "0") or 0)
+        self.duration = duration
+        self.vmix.function(f"Pause Input={target}")
+        log(f"shuttle: input {target} \"{node.get('title', '')}\" at {self.pos / 1000:.1f} s")
+        return True
+
+    def run(self):
+        last = time.time()
+        while True:
+            time.sleep(self.cfg["update_ms"] / 1000)
+            now = time.time()
+            dt, last = now - last, now
+            with self.lock:
+                speed, failed = self.speed, self.failed
+            target = self.target_of()
+            if target != self.input:
+                self.input = None               # preview changed: read the new position first
+            if speed == 0 or failed or target is None:
+                continue
+            if self.input is None and not self.start(target):
+                with self.lock:
+                    self.failed = True
+                continue
+            new = min(max(self.pos + speed * dt * 1000, 0), self.duration)
+            if int(new) != int(self.pos):
+                self.pos = new
+                self.vmix.function(f"SetPosition Value={int(self.pos)}&Input={self.input}")
+
+
+# ---------------------------------------------------------------- transition (SELECT / RATE knobs)
+class Transition:
+    """SELECT knob = previous / next effect on vMix's transition button 1,
+    RATE knob = its duration.
+
+    Every turn starts from what vMix has selected right now, so an effect picked
+    on screen with the mouse is the starting point for the next click.
+    """
+
+    def __init__(self, cfg, vmix, on_change=lambda: None):
+        self.cfg = {**DEFAULT_CONFIG["transition"], **cfg}
+        self.vmix = vmix
+        self.on_change = on_change          # called when the effect changes (FADE/TRANS LEDs)
+        self.effect = None                  # None = not known yet (vMix not connected)
+        self.duration = self.cfg["default_duration"]
+        self.saved = None                   # last effect that wasn't Fade, for TRANS
+
+    def is_fade(self, name=None):
+        name = self.effect if name is None else name
+        return name is not None and self.same(name, "Fade")
+
+    def remember(self):
+        if self.effect is not None and not self.is_fade():
+            self.saved = self.effect
+
+    @staticmethod
+    def same(a, b):
+        return a.replace(" ", "").lower() == b.replace(" ", "").lower()  # "Stinger 1" = "Stinger1"
+
+    def sync(self):
+        root = self.vmix.query_xml()
+        if root is not None:                # no answer: continue from our own state
+            self.update(root)
+
+    def update(self, root):
+        """Take effect and duration of transition button 1 from vMix's XML.
+        Returns True if the effect changed."""
+        before = self.effect
+        for t in root.iter("transition"):
+            if t.get("number") == "1":
+                self.effect = t.get("effect", self.effect)
+                try:
+                    self.duration = int(t.get("duration", self.duration))
+                except ValueError:
+                    pass
+        self.remember()
+        return self.effect != before
+
+    def show(self):
+        log(f"transition: {self.effect}, {self.duration} ms")
+
+    def set_duration(self, ms):
+        self.duration = ms
+        self.vmix.function(f"SetTransitionDuration1 Value={ms}")
+        self.show()
+
+    def set_effect(self, name):
+        self.effect = name
+        self.remember()
+        self.vmix.function(f"SetTransitionEffect1 Value={name}")
+        self.show()
+        self.on_change()
+
+    def fade(self):
+        """FADE button: remember the current effect, switch to Fade."""
+        self.sync()
+        if self.is_fade():
+            return
+        self.remember()
+        self.set_effect("Fade")
+
+    def trans(self):
+        """TRANS button: back to the remembered effect, Zoom if there is none."""
+        self.sync()
+        target = self.saved or "Zoom"
+        if self.effect is not None and self.same(self.effect, target):
+            return
+        self.set_effect(target)
+
+    def turn_rate(self, delta):
+        self.sync()
+        c = self.cfg
+        self.set_duration(min(max(self.duration + delta * c["duration_step"], c["min_duration"]),
+                              c["max_duration"]))
+
+    def reset_rate(self):
+        self.set_duration(self.cfg["default_duration"])
+
+    def turn_select(self, delta):
+        self.sync()
+        effects = self.cfg["effects"]
+        i = next((k for k, e in enumerate(effects) if self.effect and self.same(e, self.effect)), None)
+        if i is None:
+            log(f"transition: '{self.effect}' is not in the effects list, starting from the top")
+            i = -1 if delta > 0 else 0
+        self.set_effect(effects[(i + delta) % len(effects)])
+
+    def reset_select(self):
+        self.set_effect(self.cfg["default_effect"])
+
+
 # ---------------------------------------------------------------- bridge
 def load_config():
     if not os.path.exists(CONFIG_FILE):
@@ -318,7 +575,39 @@ def load_config():
             json.dump(DEFAULT_CONFIG, f, indent=2)
         log(f"wrote default {CONFIG_FILE} - edit it to change what the buttons do")
     with open(CONFIG_FILE) as f:
-        return json.load(f)
+        cfg = json.load(f)
+    # add sections that newer versions of the bridge introduced, keep everything else
+    changed = False
+    for key in ("transition", "shuttle", "ptz", "keys", "overlay_rows", "overlay_preview_blink"):
+        if key not in cfg:
+            cfg[key] = DEFAULT_CONFIG[key]
+            changed = True
+    if cfg.get("buttons", {}).get("AUTO") in ("Fade", "Transition{transition}"):
+        cfg["buttons"]["AUTO"] = "Transition1"         # AUTO runs transition button 1
+        changed = True
+    rf = cfg.get("row_functions", {})
+    if rf.get("DSK") == "PreviewOverlayInput1 Input={input}":
+        rf["DSK"] = "OverlayInput1 Input={input}"        # DSK row puts overlays on air directly
+        changed = True
+    t = cfg.get("transition", {})
+    if "default_transition" in t:                        # version with 4 transition slots
+        t.pop("default_transition")
+        changed = True
+    if len(t.get("effects", [])) < len(DEFAULT_CONFIG["transition"]["effects"]):
+        t["effects"] = DEFAULT_CONFIG["transition"]["effects"]   # full vMix list
+        changed = True
+    if "default_effect" not in t:
+        t["default_effect"] = "Fade"
+        changed = True
+    for k in ("ENC RATE", "ENC SELECT"):
+        if cfg.get("knobs", {}).get(k) == {"left": "", "right": ""}:
+            del cfg["knobs"][k]
+            changed = True
+    if changed:
+        with open(CONFIG_FILE, "w") as f:
+            json.dump(cfg, f, indent=2)
+        log(f"updated {CONFIG_FILE} with new settings (your own changes are kept)")
+    return cfg
 
 
 def main():
@@ -374,8 +663,11 @@ def main():
     tally = {"pgm": set(), "pvw": set()}
     status = {"Recording": False, "Streaming": False, "FadeToBlack": False}
     STATUS_LED = {"Recording": "REC", "Streaming": "STRM", "FadeToBlack": "FTB"}
-    status = {"Recording": False, "Streaming": False, "FadeToBlack": False}
-    STATUS_LED = {"Recording": "REC", "Streaming": "STRM", "FadeToBlack": "FTB"}
+    joy = {"mode": "PTZ"}        # joystick mode, switched with the PTZ / SHTL buttons
+    trans_state = {"obj": None, "wake": None}   # Transition object, poller wake-up
+    overlays = {}                # overlay number -> (input, in_preview)
+    main_pgm = {"input": None}   # vMix's main program input (<active>), without overlays
+    blink = {"on": True}
     led_lock = threading.Lock()
 
     def refresh_leds():
@@ -383,8 +675,17 @@ def main():
             want = {g: 0xFF for g in led_groups}
             lit = set(held) | tbar_end
             lit |= {STATUS_LED[k] for k, on in status.items() if on}
-            lit |= {STATUS_LED[k] for k, on in status.items() if on}
-            lit |= {f"PGM {s}" for s, n in cfg["inputs"].items() if n in tally["pgm"]}
+            lit.add(joy["mode"])                     # PTZ or SHTL button shows the joystick mode
+            if trans_state["obj"] is not None and trans_state["obj"].effect is not None:
+                lit.add("FADE" if trans_state["obj"].is_fade() else "TRANS")
+            for row, num in cfg.get("overlay_rows", {}).items():
+                ov = overlays.get(int(num))
+                if ov and (not ov[1] or blink["on"] or not cfg.get("overlay_preview_blink", True)):
+                    lit |= {f"{row} {s}" for s, n in cfg["inputs"].items() if n == ov[0]}
+            # the tally counts overlays on air as "program" too, so the PGM row uses the
+            # main program input from vMix's XML once it's known
+            pgm = {main_pgm["input"]} if main_pgm["input"] is not None else tally["pgm"]
+            lit |= {f"PGM {s}" for s, n in cfg["inputs"].items() if n in pgm}
             lit |= {f"PVW {s}" for s, n in cfg["inputs"].items() if n in tally["pvw"]}
             for name in lit:
                 if name in led_of:
@@ -406,6 +707,8 @@ def main():
         refresh_leds()
         if s and vmix is not None:
             vmix.send_raw("ACTS InputPreview")     # resync, activator events can be missed
+        if trans_state["wake"] is not None:
+            trans_state["wake"].set()              # main program input / overlays from the XML
 
     def on_act(name, a):
         if name == "Disconnected":
@@ -421,6 +724,10 @@ def main():
                 tally["pvw"].discard(n)
         elif name in status and a:
             status[name] = a[-1] == "1"
+        elif name.startswith("Overlay"):
+            if trans_state["wake"] is not None:
+                trans_state["wake"].set()   # the poller reads the details from vMix
+            return
         else:
             return
         refresh_leds()
@@ -434,8 +741,109 @@ def main():
         return min(tally["pvw"]) if tally["pvw"] else None
 
     ptz = PTZ(cfg.get("ptz", {}), vmix, ptz_target)
+    shuttle = Shuttle(cfg.get("shuttle", {}), vmix,
+                      lambda: min(tally["pvw"]) if tally["pvw"] else None)
+    trans = Transition(cfg.get("transition", {}), vmix, lambda: refresh_leds())
+    trans_on = trans.cfg.get("enabled", True)
+    trans_state["obj"] = trans if trans_on else None
+    wake = threading.Event()         # set to check vMix right away instead of waiting
+    trans_state["wake"] = wake
+
+    def read_overlays(root):
+        found = {}
+        for ov in root.iter("overlay"):
+            try:
+                n, text = int(ov.get("number", "0")), (ov.text or "").strip()
+            except ValueError:
+                continue
+            if text.isdigit():
+                found[n] = (int(text), ov.get("preview", "False").lower() == "true")
+        return found
+
+    def poller():
+        """vMix doesn't announce transition effects or whether an overlay is on preview,
+        so read its state once a second (and right away after overlay events)."""
+        while True:
+            wake.wait(1.0)
+            wake.clear()
+            if vmix.sock is None:
+                changed = bool(overlays) or (trans_on and trans.effect is not None)
+                overlays.clear()
+                main_pgm["input"] = None
+                if trans_on:
+                    trans.effect = None             # vMix gone: FADE/TRANS LEDs off
+                if changed:
+                    refresh_leds()
+                continue
+            root = vmix.query_xml()
+            if root is None:
+                continue
+            changed = trans.update(root) if trans_on else False
+            active = root.find("active")
+            act = int(active.text) if active is not None and (active.text or "").strip().isdigit() else None
+            if act != main_pgm["input"]:
+                main_pgm["input"] = act
+                changed = True
+            found = read_overlays(root)
+            if found != overlays:
+                overlays.clear()
+                overlays.update(found)
+                changed = True
+            if changed:
+                refresh_leds()
+
+    def blinker():
+        while True:
+            time.sleep(0.4)
+            blink["on"] = not blink["on"]
+            if any(prev for _, prev in overlays.values()):
+                refresh_leds()
+
+    threading.Thread(target=poller, daemon=True).start()
+    threading.Thread(target=blinker, daemon=True).start()
+
+    MODIFIERS = (("SHIFT", "+"), ("CTRL", "^"), ("ALT", "%"))
+
+    def send_key(key):
+        """Keystroke to the active window on the vMix PC, with SHIFT/CTRL/ALT if held."""
+        mods = "".join(sym for btn, sym in MODIFIERS if btn in held)
+        keys = mods + key
+        vmix.function("SendKeys Value=" + urllib.parse.quote(keys, safe=""))
+        if args.verbose:
+            log(f"key: {keys}")
 
     def press(name):
+        if name in ("PTZ", "SHTL"):                       # joystick mode
+            if joy["mode"] != name:
+                ptz.stop_all()
+                shuttle.stop()
+                joy["mode"] = name
+                log(f"joystick: {'PTZ camera control' if name == 'PTZ' else 'shuttle video on preview'}")
+                refresh_leds()
+            return
+        if name == "JOYSTICK BUTTON" and joy["mode"] == "SHTL":
+            target = min(tally["pvw"]) if tally["pvw"] else None
+            if target is not None:
+                shuttle.stop()              # position changes while playing: re-read next time
+                vmix.function(f"PlayPause Input={target}")
+            return
+        if name in cfg.get("keys", {}) and isinstance(cfg["keys"][name], str):
+            send_key(cfg["keys"][name])
+            held.add(name)
+            refresh_leds()
+            return
+        if trans_on and name == "FADE":
+            trans.fade()
+            return
+        if trans_on and name == "TRANS":
+            trans.trans()
+            return
+        if trans_on and name == "KNOB RATE PUSH":
+            trans.reset_rate()
+            return
+        if trans_on and name == "KNOB SELECT PUSH":
+            trans.reset_select()
+            return
         row = name.split(" ")[0]
         if name in cfg["buttons"]:
             vmix.function(cfg["buttons"][name])
@@ -452,6 +860,7 @@ def main():
             held.discard(name)
             refresh_leds()
 
+    refresh_leds()                       # show the joystick mode (PTZ) right away
     state = dict(idle)
     enc_last = {}
     tbar_flipped, tbar_last = None, None
@@ -462,9 +871,13 @@ def main():
             msg = panel.readline()
             if len(msg) == 8 and msg.startswith("90"):        # PTZ joystick: 90 YY XX ZZ
                 try:
-                    ptz.update(int(msg[2:4], 16), int(msg[4:6], 16), int(msg[6:8], 16))
+                    a, b, c = int(msg[2:4], 16), int(msg[4:6], 16), int(msg[6:8], 16)
                 except ValueError:
-                    pass
+                    continue
+                if joy["mode"] == "PTZ":
+                    ptz.update(a, b, c)
+                else:
+                    shuttle.set_twist(ptz.norm(c, False))     # only the twist counts in SHTL
                 continue
             if len(msg) != 4:
                 continue                     # heartbeat CR or noise
@@ -489,6 +902,19 @@ def main():
                 if last is None:
                     continue
                 delta = ((val - last + 128) % 256) - 128
+                if delta == 0:
+                    continue
+                key = cfg.get("keys", {}).get(name)
+                if isinstance(key, dict) and key.get("right" if delta > 0 else "left"):
+                    for _ in range(min(abs(delta), 10)):
+                        send_key(key["right" if delta > 0 else "left"])
+                    continue
+                if trans_on and name == "ENC RATE":
+                    trans.turn_rate(delta)
+                    continue
+                if trans_on and name == "ENC SELECT":
+                    trans.turn_select(delta)
+                    continue
                 fn = cfg["knobs"].get(name, {}).get("right" if delta > 0 else "left", "")
                 if fn:
                     for _ in range(min(abs(delta), 10)):
@@ -527,6 +953,7 @@ def main():
         log("stopping")
     finally:
         ptz.stop_all()
+        shuttle.stop()
         panel.shutdown(led_groups)
 
 
