@@ -278,66 +278,66 @@ def cmd_export(args):
 
 # ---------------------------------------------------------------- guided mode
 # Your naming, with the label printed on the panel in brackets so you find the right key.
-ROW11 = [("1", "1"), ("2", "2"), ("3", "3"), ("4", "4"), ("5", "NET 1"), ("6", "NET 2"),
-         ("7", "DDR 1"), ("8", "DDR 2"), ("DDR1", "GFX"), ("DDR2", "BFR"), ("M/E1", "FX")]
-ROW14 = ROW11[:10] + [("M/E1", "FX / M/E 1"), ("M/E2", "AUX OUT / M/E 2"),
-                      ("BFR1", "DSK 1 / M/E 3"), ("Black", "DSK 2 / M/E 4")]
+ROW11 = [("1", "1"), ("2", "2"), ("3", "3"), ("4", "4"), ("5", "5"), ("6", "6"),
+         ("7", "7"), ("8", "8"), ("DDR1", "DDR 1"), ("DDR2", "DDR 2"), ("M/E1", "M/E 1")]
+ROW14 = ROW11 + [("M/E2", "M/E 2"), ("BFR1", "BFR 1"), ("Black", "BLACK")]
 
 EXTRA = [
-    # (name, where on the panel)
-    ("SHIFT", "top middle, printed 'SHIFT'"),
-    ("CTRL", "top middle, printed 'CTRL'"),
-    ("MACRO", "top middle, printed 'MACRO'"),
-    ("KEY TAKE", "right of KEY row, printed 'KEY TAKE'"),
-    ("KEY AUTO", "right of KEY row, printed 'KEY AUTO'"),
-    ("REC", "RECORD section, printed 'REC'"),
-    ("STRM", "RECORD section, printed 'STRM'"),
-    ("GRAB", "RECORD section, printed 'GRAB'"),
-    ("ANIM ZOOM", "LIVESET section, printed 'ANIM ZOOM'"),
-    ("LIVESET 5/1", "LIVESET section, printed '5/1'"),
-    ("LIVESET 6/2", "LIVESET section, printed '6/2'"),
-    ("LIVESET 7/3", "LIVESET section, printed '7/3'"),
-    ("LIVESET 8/4", "LIVESET section, printed '8/4'"),
-    ("ME DLG M/E1", "M/E DELEGATE section, printed 'M/E 1'"),
-    ("ME DLG M/E2", "M/E DELEGATE section, printed 'M/E 2'"),
-    ("ME DLG M/E3", "M/E DELEGATE section, printed 'M/E 3'"),
-    ("ME DLG M/E4", "M/E DELEGATE section, printed 'M/E 4'"),
-    ("FOLLOW PVW", "M/E DELEGATE section, printed 'FOLLOW PVW'"),
+    # (name, where on the TC1SP panel)
+    ("SHIFT", "top, printed 'SHIFT'"),
+    ("CTRL", "top, printed 'CTRL'"),
+    ("ALT", "top, printed 'ALT'"),
+    ("A B", "M/E LAYERS, printed 'A B'"),
+    ("C D", "M/E LAYERS, printed 'C D'"),
+    ("REC", "RECORD, printed 'REC'"),
+    ("STRM", "RECORD, printed 'STRM'"),
+    ("GRAB", "RECORD, printed 'GRAB'"),
+    ("MACRO", "UTILITY, printed 'MACRO'"),
+    ("COMP", "UTILITY, printed 'COMP'"),
+    ("PTZ SEL", "UTILITY, printed 'PTZ SEL'"),
+    ("PTZ STORE", "UTILITY, printed 'PTZ STORE'"),
+    ("PTZ CALL", "UTILITY, printed 'PTZ CALL'"),
+    ("ME DLG M/E1", "M/E DELEGATE, printed '1'"),
+    ("ME DLG M/E2", "M/E DELEGATE, printed '2'"),
+    ("ME DLG M/E3", "M/E DELEGATE, printed '3'"),
+    ("ME DLG M/E4", "M/E DELEGATE, printed '4'"),
+    ("PREVIZ", "M/E DELEGATE, printed 'PREVIZ'"),
+    ("POS/SCALE", "POSITIONER, printed 'POS/SCALE'"),
+    ("ROT", "POSITIONER, printed 'ROT'"),
+    ("CROP", "POSITIONER, printed 'CROP'"),
+    ("RESET", "POSITIONER, printed 'RESET'"),
+    ("LIVESET", "POSITIONER, printed 'LIVESET'"),
+    ("POS DLG M/E A/C", "POSITIONER, printed 'M/E A/C'"),
+    ("POS DLG M/E B/D", "POSITIONER, printed 'M/E B/D'"),
+    ("POS DLG DSK1", "POSITIONER, printed 'DSK 1'"),
+    ("POS DLG DSK2", "POSITIONER, printed 'DSK 2'"),
+    ("PTZ", "POSITIONER, printed 'PTZ'"),
+    ("SHTL", "POSITIONER, printed 'SHTL'"),
+    ("JOYSTICK BUTTON", "button on top of the joystick"),
     ("MP DLG DDR1", "MEDIA PLAYERS delegate, printed 'DDR 1'"),
     ("MP DLG DDR2", "MEDIA PLAYERS delegate, printed 'DDR 2'"),
     ("MP DLG GFX", "MEDIA PLAYERS delegate, printed 'GFX'"),
     ("MP DLG SOUND", "MEDIA PLAYERS delegate, printed 'SOUND'"),
-    ("MP PREV", "MEDIA PLAYERS, skip back |<"),
-    ("MP STOP", "MEDIA PLAYERS, stop square"),
-    ("MP PLAY", "MEDIA PLAYERS, play triangle"),
-    ("MP NEXT", "MEDIA PLAYERS, skip forward >|"),
+    ("MP PREV", "MEDIA PLAYERS, |<"),
+    ("MP STOP", "MEDIA PLAYERS, stop"),
+    ("MP PLAY", "MEDIA PLAYERS, play"),
+    ("MP NEXT", "MEDIA PLAYERS, >|"),
     ("PREV PRESET", "MEDIA PLAYERS, printed 'PREV PRESET'"),
     ("NEXT PRESET", "MEDIA PLAYERS, printed 'NEXT PRESET'"),
     ("LOOP", "MEDIA PLAYERS, printed 'LOOP'"),
     ("SINGLE", "MEDIA PLAYERS, printed 'SINGLE'"),
     ("AUTO PLAY", "MEDIA PLAYERS, printed 'AUTO PLAY'"),
-    ("POS/SCALE", "POSITIONER, printed 'POS/SCALE'"),
-    ("ROT", "POSITIONER, printed 'ROT'"),
-    ("CROP", "POSITIONER, printed 'CROP'"),
-    ("RESET", "POSITIONER, printed 'RESET'"),
-    ("POS DLG M/E A", "POSITIONER delegate, printed 'M/E A'"),
-    ("POS DLG M/E B", "POSITIONER delegate, printed 'M/E B'"),
-    ("POS DLG M/E KEY", "POSITIONER delegate, printed 'M/E KEY'"),
-    ("POS DLG DSK1", "POSITIONER delegate, printed 'DSK 1'"),
-    ("POS DLG DSK2", "POSITIONER delegate, printed 'DSK 2'"),
-    ("VIRTUAL ZOOM", "POSITIONER, printed 'VIRTUAL ZOOM'"),
-    ("SHTL", "POSITIONER, printed 'SHTL'"),
     ("TR DLG BKGD", "TRANSITION delegate, printed 'BKGD'"),
     ("TR DLG DSK1", "TRANSITION delegate, printed 'DSK 1'"),
     ("TR DLG DSK2", "TRANSITION delegate, printed 'DSK 2'"),
     ("FADE", "TRANSITION, printed 'FADE'"),
     ("TRANS", "TRANSITION, printed 'TRANS'"),
-    ("DSK2 TAKE", "next to T-bar, top left, printed 'DSK 2 TAKE'"),
-    ("DSK2 AUTO", "next to T-bar, top right, printed 'DSK 2 AUTO'"),
-    ("DSK1 TAKE", "next to T-bar, second row left (behind the T-bar), 'DSK 1 TAKE'"),
-    ("DSK1 AUTO", "next to T-bar, second row right, printed 'DSK 1 AUTO'"),
-    ("TAKE", "TRANSITION, big 'TAKE'"),
-    ("AUTO", "TRANSITION, big 'AUTO'"),
+    ("DSK2 TAKE", "DOWNSTREAM KEY, printed 'DSK 2 TAKE'"),
+    ("DSK2 AUTO", "DOWNSTREAM KEY, printed 'DSK 2 AUTO'"),
+    ("DSK1 TAKE", "DOWNSTREAM KEY, printed 'DSK 1 TAKE' (behind the T-bar)"),
+    ("DSK1 AUTO", "DOWNSTREAM KEY, printed 'DSK 1 AUTO'"),
+    ("TAKE", "TRANSITION, printed 'TAKE'"),
+    ("AUTO", "TRANSITION, printed 'AUTO'"),
     ("FTB", "bottom right, printed 'FTB M/E'"),
 ]
 
@@ -354,17 +354,17 @@ PRESEEDED = [
 LAYOUT = (
     [("TBAR", "fader", "the silver T-bar", "TBAR")]
     + [(n, "encoder", lbl, "ENC") for n, lbl in [
-        ("ENC A", "TRANS SELECT knob (middle, left)"),
-        ("ENC B", "TRANS RATE knob (middle, right)"),
-        ("ENC C", "ZOOM RATE knob (LiveSet)"),
-        ("ENC SELECT", "SELECT knob (Transition, bottom right)"),
-        ("ENC RATE", "RATE knob (Transition, bottom right)")]]
-    + [(f"KEY {n}", "button", f"top row KEY, printed '{p}'", "KEY") for n, p in ROW11]
-    + [(f"A/C {n}", "button", f"row A, printed '{p}'", "A/C") for n, p in ROW11]
-    + [(f"B/D {n}", "button", f"row B, printed '{p}'", "B/D") for n, p in ROW11]
-    + [(f"DSK {n}", "button", f"row UTILITY, printed '{p}'", "DSK") for n, p in ROW14]
-    + [(f"PGM {n}", "button", f"row PROGRAM, printed '{p}'", "PGM") for n, p in ROW14]
-    + [(f"PVW {n}", "button", f"row PREVIEW, printed '{p}'", "PVW") for n, p in ROW14]
+        ("ENC A", "knob A, next to UTILITY"),
+        ("ENC B", "knob B, under M/E LAYERS (left)"),
+        ("ENC C", "knob C, under M/E LAYERS (right)"),
+        ("ENC SELECT", "SELECT knob, TRANSITION"),
+        ("ENC RATE", "RATE knob, TRANSITION")]]
+    + [(f"KEY {n}", "button", f"KEY row, printed '{p}'", "KEY") for n, p in ROW11]
+    + [(f"A/C {n}", "button", f"A/C row, printed '{p}'", "A/C") for n, p in ROW11]
+    + [(f"B/D {n}", "button", f"B/D row, printed '{p}'", "B/D") for n, p in ROW11]
+    + [(f"DSK {n}", "button", f"DSK row, printed '{p}'", "DSK") for n, p in ROW14]
+    + [(f"PGM {n}", "button", f"PROGRAM row, printed '{p}'", "PGM") for n, p in ROW14]
+    + [(f"PVW {n}", "button", f"PREVIEW row, printed '{p}'", "PVW") for n, p in ROW14]
     + [(n, "button", w, "EXTRA") for n, w in EXTRA]
 )
 
