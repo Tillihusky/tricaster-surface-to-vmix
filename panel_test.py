@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-panel_test.py - test every button and LED on the TriCaster XD460 panel.
+panel_test.py - test every button and LED on the TriCaster TC1SP panel.
 
 Uses the same handshake as vmix_bridge.py. No vMix needed.
 
@@ -11,11 +11,11 @@ Menu:
                        8 bits of every group, including the ones we don't know yet.
   4  Button test       press any button: its LED toggles and its name is printed.
                        Unknown codes are printed too (find the 14 missing buttons).
-  5  Group 16/17 test  try the two mystery control groups from the handshake (Will be removed soon, mismatch ion panel types)
+  5  Group 16/17 test  try the two mystery control groups from the handshake
   6  Raw view          shows every message exactly as it arrives (for the joystick)
   q  Quit
 
-Everything you report is saved to panel_test_results.csv.
+Everything you report is saved to panel_test_results.csv - send me that file.
 
 Run:  python panel_test.py --port /dev/ttyUSB0      (or COM3 on Windows)
 """
