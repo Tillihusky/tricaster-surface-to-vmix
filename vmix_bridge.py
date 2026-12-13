@@ -11,6 +11,8 @@ What it does:
   * vMix tally (SUBSCRIBE TALLY) -> PGM/PVW button LEDs.
   * Other buttons light while they are held.
   * The two LEDs at the ends of the T-bar light when the bar is fully at that end.
+  * PTZ joystick -> PTZMove... with variable speed, twist -> PTZZoomIn/Out,
+    for the camera on preview (or a fixed input, see "ptz" in vmix_config.json).
 
 Files (same folder):
   mapping.json        made by surface_learn.py (button codes = LED bits)
@@ -63,8 +65,22 @@ DEFAULT_CONFIG = {
         "ENC RATE": {"left": "", "right": ""},
         "ENC SELECT": {"left": "", "right": ""}
     },
-    "tbar": True
+    "tbar": True,
+    "ptz": {
+        "enabled": True,
+        "target": "preview",
+        "deadzone": 24,
+        "curve": 1.5,
+        "max_speed": 1.0,
+        "zoom": True,
+        "invert_x": False,
+        "invert_y": False,
+        "invert_zoom": False
+    }
 }
+PTZ_HELP = ("ptz.target: 'preview' = the input on preview, or an input number. deadzone: how far "
+            "(0-127) the stick must move before the camera does. curve: >1 = finer control near "
+            "the centre. invert_*: flip an axis.")
 
 
 def log(msg):
@@ -211,6 +227,90 @@ class VMix:
             log(f"   vMix <- {cmd.strip()}")
 
 
+# ---------------------------------------------------------------- PTZ joystick
+class PTZ:
+    """Turns joystick messages (90 YY XX ZZ) into vMix PTZ functions.
+
+    vMix keeps a camera moving until PTZMoveStop, so we only send when the direction
+    or speed changes, and limit speed updates to one per 80 ms.
+    """
+    DIRS = {(0, 1): "Up", (0, -1): "Down", (-1, 0): "Left", (1, 0): "Right",
+            (-1, 1): "UpLeft", (1, 1): "UpRight", (-1, -1): "DownLeft", (1, -1): "DownRight"}
+
+    def __init__(self, cfg, vmix, target_of):
+        self.cfg = {**DEFAULT_CONFIG["ptz"], **cfg}
+        self.vmix = vmix
+        self.target_of = target_of          # function returning the input number to control
+        self.move = None                    # (direction, speed) currently sent
+        self.zoom = None
+        self.input = None
+        self.last_send = 0.0
+
+    def norm(self, raw, invert):
+        v = raw - 128
+        if invert:
+            v = -v
+        dz = self.cfg["deadzone"]
+        if abs(v) < dz:
+            return 0.0
+        n = min(1.0, (abs(v) - dz) / (127 - dz))
+        return n if v > 0 else -n
+
+    def speed(self, n):
+        s = (abs(n) ** self.cfg["curve"]) * self.cfg["max_speed"]
+        return max(0.05, round(s * 20) / 20)          # steps of 0.05
+
+    def stop_all(self):
+        if self.input is not None:
+            if self.move:
+                self.vmix.function(f"PTZMoveStop Input={self.input}")
+            if self.zoom:
+                self.vmix.function(f"PTZZoomStop Input={self.input}")
+        self.move = self.zoom = None
+
+    def update(self, a, b, c):
+        if not self.cfg["enabled"]:
+            return
+        target = self.target_of()
+        if target != self.input:
+            self.stop_all()                 # never leave the old camera moving
+            self.input = target
+        if target is None:
+            return
+        x = self.norm(b, self.cfg["invert_x"])
+        y = self.norm(a, self.cfg["invert_y"])
+        z = self.norm(c, self.cfg["invert_zoom"]) if self.cfg["zoom"] else 0.0
+        now = time.time()
+
+        # pan / tilt: 8 directions, diagonal when both axes are similar (22.5 degree sectors)
+        if x == 0 and y == 0:
+            want = None
+        else:
+            ax, ay = abs(x), abs(y)
+            dx = 0 if ax * 2.414 < ay else (1 if x > 0 else -1)
+            dy = 0 if ay * 2.414 < ax else (1 if y > 0 else -1)
+            want = (self.DIRS[(dx, dy)], self.speed(max(ax, ay)))
+        if want != self.move:
+            if want is None:
+                self.vmix.function(f"PTZMoveStop Input={target}")
+                self.move = None
+            elif self.move is None or want[0] != self.move[0] or now - self.last_send >= 0.08:
+                self.vmix.function(f"PTZMove{want[0]} Value={want[1]}&Input={target}")
+                self.move = want
+                self.last_send = now
+
+        # zoom on the twist
+        zwant = None if z == 0 else ("In" if z > 0 else "Out", self.speed(z))
+        if zwant != self.zoom:
+            if zwant is None:
+                self.vmix.function(f"PTZZoomStop Input={target}")
+                self.zoom = None
+            elif self.zoom is None or zwant[0] != self.zoom[0] or now - self.last_send >= 0.08:
+                self.vmix.function(f"PTZZoom{zwant[0]} Value={zwant[1]}&Input={target}")
+                self.zoom = zwant
+                self.last_send = now
+
+
 # ---------------------------------------------------------------- bridge
 def load_config():
     if not os.path.exists(CONFIG_FILE):
@@ -327,6 +427,14 @@ def main():
 
     vmix = VMix(args.vmix, on_tally, args.verbose, args.vmix_port, on_act)
 
+    def ptz_target():
+        t = cfg.get("ptz", {}).get("target", "preview")
+        if isinstance(t, int) or str(t).isdigit():
+            return int(t)
+        return min(tally["pvw"]) if tally["pvw"] else None
+
+    ptz = PTZ(cfg.get("ptz", {}), vmix, ptz_target)
+
     def press(name):
         row = name.split(" ")[0]
         if name in cfg["buttons"]:
@@ -352,6 +460,12 @@ def main():
     try:
         while True:
             msg = panel.readline()
+            if len(msg) == 8 and msg.startswith("90"):        # PTZ joystick: 90 YY XX ZZ
+                try:
+                    ptz.update(int(msg[2:4], 16), int(msg[4:6], 16), int(msg[6:8], 16))
+                except ValueError:
+                    pass
+                continue
             if len(msg) != 4:
                 continue                     # heartbeat CR or noise
             try:
@@ -412,6 +526,7 @@ def main():
     except KeyboardInterrupt:
         log("stopping")
     finally:
+        ptz.stop_all()
         panel.shutdown(led_groups)
 
 
