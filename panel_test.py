@@ -11,10 +11,11 @@ Menu:
                        8 bits of every group, including the ones we don't know yet.
   4  Button test       press any button: its LED toggles and its name is printed.
                        Unknown codes are printed too (find the 14 missing buttons).
-  5  Group 16/17 test  try the two mystery control groups from the handshake
+  5  Group 16/17 test  try the two mystery control groups from the handshake (Will be removed soon, mismatch ion panel types)
+  6  Raw view          shows every message exactly as it arrives (for the joystick)
   q  Quit
 
-Everything you report is saved to panel_test_results.csv - send me that file.
+Everything you report is saved to panel_test_results.csv.
 
 Run:  python panel_test.py --port /dev/ttyUSB0      (or COM3 on Windows)
 """
@@ -174,6 +175,34 @@ def mystery_groups(panel):
     save(rows)
 
 
+def raw_view(panel):
+    print("\nRaw view: every message exactly as received, with its length.")
+    print("Move the joystick slowly: centre, then full left, right, up, down,")
+    print("then twist it (if it twists) and press the top button. Ctrl+C to stop.\n")
+    rows, last = [], None
+    with open("joystick_raw.txt", "a") as log:
+        log.write(f"=== {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
+        try:
+            while True:
+                while b"\r" not in panel.rxbuf:
+                    data = panel.ser.read(64)
+                    if data:
+                        panel.rxbuf += data
+                line, panel.rxbuf = panel.rxbuf.split(b"\r", 1)
+                if not line:
+                    continue                      # heartbeat
+                text = line.decode("latin1", "replace")
+                if text == last:
+                    continue                      # don't flood with repeats
+                last = text
+                stamp = time.strftime("%H:%M:%S")
+                print(f"   {stamp}  {text!r:<24} len {len(text)}   hex bytes: {line.hex(' ').upper()}")
+                log.write(f"{stamp}\t{text!r}\t{len(text)}\t{line.hex(' ').upper()}\n")
+        except KeyboardInterrupt:
+            pass
+    print("\nSaved to joystick_raw.txt - send me that file.")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", required=True)
@@ -186,7 +215,7 @@ def main():
     print("Panel ready.")
     try:
         while True:
-            print("\n1 all on   2 all off   3 LED walk   4 button test   5 group 16/17   q quit")
+            print("\n1 all on   2 all off   3 LED walk   4 button test   5 group 16/17   6 raw view   q quit")
             choice = input("> ").strip().lower()
             if choice == "1":
                 all_leds(panel, True)
@@ -198,6 +227,8 @@ def main():
                 button_test(panel, names, idle)
             elif choice == "5":
                 mystery_groups(panel)
+            elif choice == "6":
+                raw_view(panel)
             elif choice in ("q", "quit"):
                 break
     except (KeyboardInterrupt, EOFError):
