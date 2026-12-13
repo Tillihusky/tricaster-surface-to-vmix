@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-vmix_bridge.py - TriCaster XD460 control surface -> vMix (TCP API), with tally LEDs.
+vmix_bridge.py - TriCaster TC1SP control surface -> vMix (TCP API), with tally LEDs.
 
 What it does:
   * Opens the panel at 9600 8N1 and does the same handshake as the TriCaster
