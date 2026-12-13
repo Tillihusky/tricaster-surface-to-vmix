@@ -2,18 +2,27 @@
  
 Use a **NewTek TriCaster TC1SP control surface** (TriCaster 1 Small Panel) with **vMix**, including tally lights on the buttons.
  
+With love by Tillikum and the NFC video team.
+ 
 The panel talks to its host over a simple serial protocol. This project documents that protocol and provides a bridge that turns button presses, the T-bar and the knobs into vMix TCP API commands, and lights the Program and Preview buttons from vMix's tally.
  
 > Not affiliated with NewTek, Vizrt or StudioCoast. TriCaster is a trademark of Vizrt; vMix is a trademark of StudioCoast. The protocol was worked out by observing the panel and the original TriCaster software, nothing was decompiled.
  
 ## Features
  
-- **Buttons → vMix functions.** Program and Preview rows cut or preview inputs, TAKE / AUTO / FTB / DSK / record / stream / media player keys are pre-assigned, everything is configurable in one JSON file.
-- **Tally LEDs.** Program and Preview buttons follow vMix live (`SUBSCRIBE TALLY` for program, the `InputPreview` activator for preview, so an input that is on program and preview at the same time lights both buttons).
+- **Buttons → vMix functions.** Program and Preview rows cut or preview inputs, TAKE / AUTO / FTB / record / stream / media player keys are pre-assigned, everything is configurable in one JSON file.
+- **Tally LEDs.** Program and Preview buttons follow vMix live. PGM shows vMix's main program input only, so an input that is on air as an overlay doesn't light up in the PROGRAM row. An input that is on program and preview at the same time lights both buttons.
+- **Overlays (DSK row).** A DSK button turns that input on or off as overlay 1, with overlay 1's transition effect, exactly like the overlay 1 button of an input in vMix. The DSK button of the input on overlay 1 is lit. The KEY row shows overlay 2 the same way. A blinking button means the overlay is only in preview.
 - **Status LEDs.** REC, STRM and FTB light while vMix is recording, streaming or faded to black (`SUBSCRIBE ACTS`).
 - **T-bar** with full 0-255 resolution via `SetFader`. It flips direction after every full pull like a hardware switcher, ignores the bar while it settles at the end, and the LEDs at both ends show where the bar rests.
-- **Knobs** can trigger any vMix function per click, left and right separately.
-- **PTZ joystick** pans and tilts the camera on preview with variable speed (8 directions), the twist zooms. Dead zone, response curve and axis direction are configurable.
+- **Transition knobs.** SELECT steps to the previous / next effect on vMix's transition button 1 (Fade → Zoom → Wipe …), starting from whatever is selected there right now, so an effect picked on screen is never skipped. RATE sets the duration. AUTO runs that transition. Push SELECT to go back to Fade, push RATE to go back to 500 ms.
+- **FADE / TRANS.** FADE switches the transition to Fade and remembers the effect that was active. TRANS switches back to the last effect that wasn't Fade (Zoom if there was none). Exactly one of the two is lit, showing whether Fade or another effect is active, even when it was changed with the mouse in vMix.
+- **Joystick modes.** PTZ and SHTL switch the joystick, the active mode is lit.
+  - **PTZ:** pans and tilts the camera on preview with variable speed (8 directions), the twist zooms.
+  - **SHTL:** the twist shuttles the video on preview backwards and forwards, faster the further it's twisted. The joystick button plays / pauses it.
+- **Keyboard.** Knob A sends Up / Down, pushing it sends Enter, for example to pick an item in a list. SHIFT, CTRL and ALT work like on a keyboard while held (SHIFT + knob A = Shift+Down). Keys go to the active window on the vMix PC.
+- **Other knobs** (B, C) can trigger any vMix function per click, left and right separately.
+- **Knobs and the first click.** The knobs report a counter, not a direction. The first click after starting the bridge only tells the bridge where the counter stands and is ignored, so a knob can never jump or turn the wrong way.
 - **Other buttons** light while held, so you can see the panel is alive.
 - **Reconnects** to vMix automatically. Tally LEDs go dark while vMix is unreachable.
 - Runs on **Linux and Windows**, on the vMix PC or anywhere on the network.
@@ -61,7 +70,7 @@ The panel shows up as a USB serial port (`/dev/ttyUSB0` on Linux, `COMx` on Wind
    ```bash
    python3 panel_test.py --port /dev/ttyUSB0
    ```
-   Option `1` lights every LED, option `4` echoes button presses.
+   Option `1` lights every LED, option `4` echoes button presses, option `6` shows raw messages (useful for the joystick).
  
 2. **Run the bridge:**
    ```bash
@@ -84,21 +93,56 @@ The panel shows up as a USB serial port (`/dev/ttyUSB0` on Linux, `COMx` on Wind
   "row_functions": {
     "PGM": "CutDirect Input={input}",
     "PVW": "PreviewInput Input={input}",
-    "DSK": "PreviewOverlayInput1 Input={input}",
+    "DSK": "OverlayInput1 Input={input}",          // on / off as overlay 1, with its transition
     "KEY": "PreviewOverlayInput2 Input={input}"
   },
+ 
+  // which overlay's input each row shows on its LEDs
+  "overlay_rows": { "DSK": 1, "KEY": 2 },
+  "overlay_preview_blink": true,     // blink while an overlay is only in preview
  
   // single buttons, by the name used in mapping.json
   "buttons": {
     "TAKE": "Cut",
-    "AUTO": "Fade",
+    "AUTO": "Transition1",           // runs vMix transition button 1 (SELECT / RATE)
     "FTB": "FadeToBlack",
     "REC": "StartStopRecording"
   },
  
-  // knobs: one function per click
+  // knobs B, C: one vMix function per click
   "knobs": {
-    "ENC RATE": { "left": "", "right": "" }
+    "ENC B": { "left": "", "right": "" }
+  },
+ 
+  // keystrokes, sent with vMix's SendKeys to the active window on the vMix PC.
+  // Windows SendKeys codes: {UP} {DOWN} {LEFT} {RIGHT} {ENTER} {TAB} {ESC} {F1}... or plain letters.
+  // SHIFT / CTRL / ALT held on the panel are added automatically.
+  "keys": {
+    "ENC A": { "left": "{UP}", "right": "{DOWN}" },
+    "KNOB A PUSH": "{ENTER}"
+  },
+ 
+  // SELECT / RATE knobs: effect and duration of vMix transition button 1
+  "transition": {
+    "enabled": true,
+    "default_effect": "Fade",     // SELECT push goes back to this
+    "default_duration": 500,      // RATE push goes back to this (ms)
+    "duration_step": 100,         // ms per click
+    "min_duration": 100, "max_duration": 10000,
+    // the order SELECT steps through, same as vMix's effect list
+    "effects": ["Fade", "Zoom", "Wipe", "Slide", "Fly", "CrossZoom", "FlyRotate", "Cube",
+                "CubeZoom", "VerticalWipe", "VerticalSlide", "Merge", "WipeReverse",
+                "SlideReverse", "VerticalWipeReverse", "VerticalSlideReverse", "BarnDoor",
+                "RollerDoor", "AlphaFade", "Stinger1", "Stinger2", "Stinger3", "Stinger4",
+                "Stinger5", "Stinger6", "Stinger7", "Stinger8"]
+  },
+ 
+  // joystick twist in SHTL mode
+  "shuttle": {
+    "max_speed": 8.0,             // x realtime at full twist
+    "curve": 1.5,                 // above 1 = finer control near the centre
+    "invert": false,
+    "update_ms": 100              // how often the play position is updated
   },
  
   // set to false to ignore the T-bar
@@ -116,6 +160,16 @@ The panel shows up as a USB serial port (`/dev/ttyUSB0` on Linux, `COMx` on Wind
   }
 }
 ```
+ 
+Settings added by a newer version of the bridge are written into your existing `vmix_config.json` automatically on start; your own changes are kept.
+ 
+**About shuttle:** vMix can't play normal videos backwards. In SHTL mode the bridge pauses the video on preview and moves its play position with `SetPosition` several times a second, in both directions. That looks like scrubbing rather than smooth playback, especially at high speeds.
+ 
+**About the transition:** SELECT and RATE change vMix's transition button 1, so the current effect and duration are always visible on that button in vMix. Before every click the bridge reads what vMix has selected, so you can mix knob and mouse freely. Remove effects you never use from the list to skip them.
+ 
+**About keys:** keystrokes go to whatever window is active on the vMix PC, just like a real keyboard. If vMix isn't in front, they land somewhere else.
+ 
+**About vMix state:** vMix announces program, preview, recording, streaming and fade to black as events. The transition effect, the main program input and whether an overlay is on preview or on air are not announced in enough detail, so the bridge also reads vMix's XML state once a second, and immediately after overlay and tally changes.
  
 Functions use the [vMix shortcut function names](https://img.vmix.com/help/ShortcutFunctionReference.html). Parameters follow the HTTP API query string syntax, joined with `&`, for example `CutDirect Input=3` or `SetVolume Input=2&Value=50`.
  
@@ -169,7 +223,7 @@ Most groups rest at `FF`. Two exceptions: group `32` rests at `F9` and group `40
 | `13` | B/D row 1-8 |
 | `14` | A/C row 1-8 |
 | `15` | KEY row 1-8 |
-| `30`-`35` | Remaining bus buttons (DDR, M/E, BFR, Black), delegates, SHIFT / CTRL / MACRO, PTZ |
+| `30`-`35` | Remaining bus buttons (DDR, M/E, BFR, BLACK), M/E delegate, SHIFT / CTRL / ALT, M/E LAYERS (A B / C D), MACRO, COMP, PTZ SEL / STORE / CALL |
 | `32` | Knob A/B/C push, DSK Black, joystick button, PREVIZ |
 | `40` | Knob SELECT / RATE push |
 | `41` | TRANS, DSK 1/2 TAKE and AUTO, TAKE, AUTO, FTB |
@@ -247,8 +301,13 @@ To find LED positions, use `panel_test.py` (option `3`, LED walk). To experiment
  
 ## Roadmap
  
+- DSK 1 / DSK 2 TAKE and AUTO: proper overlay functions
 - T-bar end LEDs off while an AUTO transition runs
-- Default actions for the remaining buttons (positioner, PTZ, LiveSet)
+- Default actions for the remaining buttons (positioner, PTZ presets, LiveSet, M/E delegates)
+ 
+## Credits
+ 
+With love by Tillikum and the NFC video team - https://github.com/Tillihusky/tricaster-surface-to-vmix
  
 ## License
  
